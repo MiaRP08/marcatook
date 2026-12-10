@@ -8,6 +8,7 @@ import "../styles/global.css";
 import Encabezado from "../components/Encabezado.astro";
 import PiePagina from "../components/PiePagina.astro";
 import { sitio } from "../datos/sitio";
+import WhatsappFlotante from "../components/gadgets/WhatsappFlotante.astro";
 
 interface Props {
   title: string;
@@ -75,5 +76,6 @@ const imagenOG = new URL("/og.jpg", Astro.site).href;
 
       iniciarAnimaciones();
     </script>
+    <WhatsappFlotante numero="593960873669" mensaje="Hola, quiero información" />
   </body>
 </html>

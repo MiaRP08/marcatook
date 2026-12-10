@@ -1,0 +1,118 @@
+---
+/*
+  GADGET 06 · Ubicación y horario
+  Mapa de Google, dirección, botón "Cómo llegar", horario y un aviso
+  "Abierto ahora" o "Cerrado ahora" que se calcula con la hora de Ecuador.
+
+  Uso:
+    import UbicacionHorario from "../components/gadgets/UbicacionHorario.astro";
+    <UbicacionHorario
+      direccion="Av. Amazonas N24-03 y Colón, Quito"
+      horario={[
+        { texto: "Lunes a viernes", dias: [1, 2, 3, 4, 5], abre: "09:00", cierra: "18:00" },
+        { texto: "Sábado", dias: [6], abre: "10:00", cierra: "14:00" },
+      ]}
+    />
+
+  dias: 0 = domingo, 1 = lunes ... 6 = sábado. Horas en formato 24 h ("18:00").
+  Los días que no están en el horario salen como "Cerrado".
+  El mapa no necesita cuenta de Google: busca la dirección tal como la escribes.
+*/
+
+interface Tramo {
+  texto: string;
+  dias: number[];
+  abre: string;
+  cierra: string;
+}
+
+interface Props {
+  direccion: string;
+  horario: Tramo[];
+}
+
+const { direccion, horario } = Astro.props;
+const consulta = encodeURIComponent(direccion);
+const mapa = `https://www.google.com/maps?q=${consulta}&output=embed`;
+const comoLlegar = `https://www.google.com/maps/dir/?api=1&destination=${consulta}`;
+---
+
+<div class="grid gap-8 md:grid-cols-2" data-revelar-cascada>
+  <iframe
+    src={mapa}
+    title={`Mapa: ${direccion}`}
+    loading="lazy"
+    referrerpolicy="no-referrer-when-downgrade"
+    class="aspect-[4/3] w-full rounded-marca borde-marca"></iframe>
+
+  <div class="flex flex-col gap-6">
+    <p
+      class="horario-estado hidden w-fit items-center gap-2 rounded-marca bg-superficie px-4 py-2 font-bold borde-marca"
+      data-horario={JSON.stringify(horario)}
+      aria-live="polite"
+    >
+      <span class="horario-punto size-3 rounded-full"></span>
+      <span class="horario-texto"></span>
+    </p>
+
+    <div>
+      <h3 class="text-xl font-bold">Dirección</h3>
+      <p class="mt-1 text-texto-suave">{direccion}</p>
+      <a
+        href={comoLlegar}
+        target="_blank"
+        rel="noopener"
+        class="mt-4 inline-flex items-center rounded-marca bg-marca px-5 py-3 font-bold text-marca-contraste transition borde-marca hover:opacity-85 motion-reduce:transition-none"
+      >
+        Cómo llegar
+      </a>
+    </div>
+
+    <div>
+      <h3 class="text-xl font-bold">Horario</h3>
+      <dl class="mt-2">
+        {
+          horario.map((t) => (
+            <div class="flex justify-between gap-4 border-b border-borde py-2">
+              <dt>{t.texto}</dt>
+              <dd class="text-texto-suave">
+                {t.abre} a {t.cierra}
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </div>
+</div>
+
+<script>
+  type Tramo = { dias: number[]; abre: string; cierra: string };
+  const DIAS: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  const minutos = (h: string) => Number(h.split(":")[0]) * 60 + Number(h.split(":")[1]);
+
+  document.querySelectorAll<HTMLElement>(".horario-estado").forEach((caja) => {
+    const horario: Tramo[] = JSON.parse(caja.dataset.horario ?? "[]");
+    // Hora de Ecuador, sin importar dónde esté el visitante.
+    const partes = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Guayaquil",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date());
+    const valor = (tipo: string) => partes.find((p) => p.type === tipo)?.value ?? "";
+    const dia = DIAS[valor("weekday")];
+    const ahora = Number(valor("hour")) * 60 + Number(valor("minute"));
+
+    const tramo = horario.find(
+      (t) => t.dias.includes(dia) && ahora >= minutos(t.abre) && ahora < minutos(t.cierra),
+    );
+    const texto = caja.querySelector(".horario-texto");
+    const punto = caja.querySelector(".horario-punto");
+    if (!texto || !punto) return;
+    texto.textContent = tramo ? `Abierto ahora · cierra a las ${tramo.cierra}` : "Cerrado ahora";
+    punto.classList.add(tramo ? "bg-marca" : "bg-texto-suave");
+    caja.classList.replace("hidden", "flex");
+  });
+</script>
