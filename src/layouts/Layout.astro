@@ -17,7 +17,7 @@ interface Props {
 
 const { title, description = sitio.descripcion } = Astro.props;
 const urlPagina = new URL(Astro.url.pathname, Astro.site).href;
-const imagenOG = new URL("/og.jpg", Astro.site).href;
+const imagenOG = new URL("/og.png", Astro.site).href;
 const datosMarca = {
   "@context": "https://schema.org",
   "@type": "Organization",
